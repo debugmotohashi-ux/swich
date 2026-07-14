@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<meta name="theme-color" content="#ffffff"/>
+<link rel="manifest" href="./manifest.webmanifest"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Switch"/>
+<meta name="application-name" content="Switch"/>
+<link rel="apple-touch-icon" href="./apple-touch-icon.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"/>
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"/>
+<title>Switch</title>
+<style>
+  :root{
+    --accent:#ff7a1a; --accent-d:#e85f00;
+    --bg:#f4f5f7; --card:#ffffff; --line:#e3e6ea; --text:#1f2933; --muted:#7b8794;
+    --off:#eef1f4; --off-head:#9aa5b1;
+    --red:#dc2626; --blue:#2563eb; --green:#16a34a; --ink:#111827;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',Meiryo,system-ui,sans-serif;
+    -webkit-text-size-adjust:100%;}
+  .wrap{max-width:1100px;margin:0 auto;padding:12px 12px 72px;}
+  header h1{font-size:18px;margin:2px 0 2px;font-weight:800;letter-spacing:.02em;}
+  header h1 .sub{font-size:12px;color:var(--muted);font-weight:700;margin-left:8px;letter-spacing:0;}
+  header p{margin:0 0 10px;color:var(--muted);font-size:12px;line-height:1.55;}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);
+    padding:9px 12px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;line-height:1;}
+  .btn:active{transform:translateY(1px);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn.ghost{background:transparent;}
+
+  /* segmented controls */
+  .segwrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:8px;}
+  .segwrap .lab{font-size:12px;color:var(--muted);font-weight:800;}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;}
+  .seg button{appearance:none;border:none;background:#fff;color:var(--text);padding:8px 13px;font-size:13px;font-weight:800;cursor:pointer;line-height:1;}
+  .seg button+button{border-left:1px solid var(--line);}
+  .seg button.on{background:var(--accent);color:#fff;}
+
+  /* legend */
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 10px;font-size:12px;color:var(--muted);font-weight:700;}
+  .lg{display:inline-flex;align-items:center;gap:6px;}
+  .lg i{width:13px;height:13px;border-radius:4px;display:inline-block;border:1px solid #d7dde3;background:#fff;}
+  .lg i[data-color="red"]{background:var(--red);border-color:var(--red);}
+  .lg i[data-color="blue"]{background:var(--blue);border-color:var(--blue);}
+  .lg i[data-color="green"]{background:var(--green);border-color:var(--green);}
+
+  /* role filter row */
+  .rolefilter{display:none;gap:6px;flex-wrap:wrap;margin:0 0 12px;}
+  .rolefilter.show{display:flex;}
+  .rolefilter button{appearance:none;border:1px solid var(--line);background:#fff;color:var(--text);
+    padding:8px 12px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;line-height:1;}
+  .rolefilter button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .rolefilter button.on[data-color="red"]{background:var(--red);border-color:var(--red);}
+  .rolefilter button.on[data-color="blue"]{background:var(--blue);border-color:var(--blue);}
+  .rolefilter button.on[data-color="green"]{background:var(--green);border-color:var(--green);}
+  .rolefilter button.on[data-color="black"]{background:var(--ink);border-color:var(--ink);}
+
+  .weekbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+  .weekbar label{font-size:12px;color:var(--muted);font-weight:700;}
+  .weekbar input[type=date]{padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:var(--card);color:var(--text);}
+
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;-webkit-overflow-scrolling:touch;}
+  .tab{flex:0 0 auto;min-width:60px;text-align:center;padding:8px 6px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);font-size:13px;font-weight:800;cursor:pointer;color:var(--text);line-height:1.25;}
+  .tab .d{font-size:11px;color:var(--muted);font-weight:700;}
+  .tab.sat .num{color:#2563eb;} .tab.sun .num{color:#dc2626;}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .tab.active .d{color:#ffe8d6;}
+  .tab.active .num{color:#fff;}
+
+  .venues{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;}
+  .venues .lane{min-height:0;}
+  .venues .drop{min-height:46px;}
+  .offlabel{font-size:12px;color:var(--off-head);font-weight:800;margin:10px 0 6px;padding-top:8px;border-top:1px dashed var(--line);}
+  .lane{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:92px;}
+  .lane-head{display:flex;align-items:center;gap:6px;padding:7px 9px;background:#fff;border-bottom:1px solid var(--line);}
+  .lane-head .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:0 0 auto;}
+  .lane-name{flex:1;min-width:0;border:none;background:transparent;font-size:13px;font-weight:800;color:var(--text);padding:2px 0;}
+  .lane-name:focus{outline:none;border-bottom:1.5px solid var(--accent);}
+  .lane-count{font-size:11px;color:var(--muted);font-weight:700;flex:0 0 auto;}
+  .drop{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;padding:8px;min-height:48px;}
+  .drop:empty::after{content:'ここへドラッグ';color:#c2c9d1;font-size:11px;align-self:center;}
+
+  .lane.unassigned{margin-top:2px;background:var(--off);}
+  .lane.unassigned .lane-head{background:var(--off);}
+  .lane.unassigned .dot{background:var(--off-head);}
+  .lane.unassigned .drop{min-height:54px;}
+  .lane.off{background:#f6ede1;}
+  .lane.off .lane-head{background:#f6ede1;}
+  .lane.off .dot{background:#c79a63;}
+  .lane.off .drop{min-height:54px;}
+  #offHost{display:flex;flex-direction:column;gap:10px;}
+
+  /* chips = colored cards */
+  .chip{display:inline-flex;align-items:center;border-radius:9px;padding:9px 12px;font-size:13px;font-weight:800;
+    user-select:none;box-shadow:0 1px 0 rgba(0,0,0,.03);border:1px solid #d7dde3;background:#fff;color:var(--ink);transition:opacity .12s;}
+  .chip[data-color="red"]{background:var(--red);border-color:var(--red);color:#fff;}
+  .chip[data-color="blue"]{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .chip[data-color="green"]{background:var(--green);border-color:var(--green);color:#fff;}
+  .chip[data-color="black"]{background:#fff;border-color:#d7dde3;color:var(--ink);}
+  body.mode-move .chip{cursor:grab;}
+  body.mode-move .chip:active{cursor:grabbing;}
+  body.mode-color .chip{cursor:pointer;}
+  .chip.dim{opacity:.16;}
+  .chip-ghost{opacity:.3;}
+  .chip-drag{box-shadow:0 10px 22px rgba(0,0,0,.22);transform:scale(1.04);}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(15,23,32,.45);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+  .overlay.show{display:flex;}
+  .sheet{background:#fff;width:100%;max-width:560px;max-height:90vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden;}
+  @media(min-width:600px){.overlay{align-items:center;}.sheet{border-radius:16px;}}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);}
+  .sheet-head h2{margin:0;font-size:16px;font-weight:800;}
+  .sheet-body{padding:10px 14px;overflow:auto;}
+  .sheet-foot{padding:12px 14px;border-top:1px solid var(--line);display:flex;gap:8px;}
+  .mrow{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px dashed var(--line);}
+  .mrow input.txt{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;}
+  .iconbtn{width:34px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-weight:800;color:var(--text);}
+  .iconbtn:active{transform:translateY(1px);}
+  .iconbtn.del{color:#c0392b;border-color:#f0c4bd;}
+  .rolebtn{min-width:82px;padding:8px 8px;border-radius:8px;border:1px solid #d7dde3;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--ink);flex:0 0 auto;}
+  .staffrow{flex-direction:column;align-items:stretch;gap:7px;}
+  .mrow-top{display:flex;align-items:center;gap:7px;}
+  .mrow-sub{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+  .tbtn{min-width:84px;padding:8px 10px;border-radius:8px;border:1px solid #bfe0c4;background:#eaf7ec;color:#176b2c;font-size:12px;font-weight:800;cursor:pointer;flex:0 0 auto;}
+  .tbtn.off{background:#f3f4f6;color:#8b95a1;border-color:#e3e7ec;}
+  .mrow.is-hidden .txt,.staffrow.is-hidden .txt{color:#9aa5b1;}
+  .rolebtn[data-color="red"]{background:var(--red);border-color:var(--red);color:#fff;}
+  .rolebtn[data-color="blue"]{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .rolebtn[data-color="green"]{background:var(--green);border-color:var(--green);color:#fff;}
+  .addrow{display:flex;gap:8px;margin-top:12px;}
+  .addrow input{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px;}
+  .hint{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.55;}
+  .daypick{display:flex;flex-wrap:wrap;gap:8px;}
+  .daypick label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:9px 11px;border-radius:8px;font-size:14px;font-weight:800;cursor:pointer;}
+  .daypick input{width:16px;height:16px;}
+  .outprev{width:100%;min-height:260px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;line-height:1.7;
+    font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',Meiryo,monospace;resize:vertical;color:var(--text);background:#fbfcfd;white-space:pre;}
+
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f2933;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;z-index:80;opacity:0;transition:.2s;pointer-events:none;font-weight:700;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Switch</h1>
+    </header>
+
+    <div class="toolbar">
+      <button class="btn" id="btnStaff">スタッフ</button>
+      <button class="btn" id="btnLoc">拠点</button>
+      <button class="btn" id="btnCopy">この日をコピー</button>
+      <button class="btn ghost" id="btnClear">配置クリア</button>
+      <button class="btn primary" id="btnOut">出力</button>
+    </div>
+
+    <div class="segwrap">
+      <span class="lab">操作</span>
+      <div class="seg" id="segMode">
+        <button data-mode="move">稼働変更</button>
+        <button data-mode="color">色変更</button>
+      </div>
+      <span class="lab">表示</span>
+      <div class="seg" id="segView">
+        <button data-view="all">全体</button>
+        <button data-view="role">役割</button>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span class="lg"><i data-color="black"></i>標準</span>
+      <span class="lg"><i data-color="red"></i>クローザー</span>
+      <span class="lg"><i data-color="blue"></i>キャッチ</span>
+      <span class="lg"><i data-color="green"></i>登録</span>
+    </div>
+
+    <div class="rolefilter" id="roleFilter">
+      <button data-color="all">全表示</button>
+      <button data-color="red">クローザー</button>
+      <button data-color="blue">キャッチ</button>
+      <button data-color="green">登録</button>
+      <button data-color="black">標準</button>
+    </div>
+
+    <div class="weekbar">
+      <label for="ws">週の開始</label>
+      <input type="date" id="ws"/>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+    <div class="venues" id="venues"></div>
+    <p class="offlabel" id="offLabel">稼働外（未配置・休み）— 未配置からドラッグで各拠点へ</p>
+    <div id="offHost"></div>
+  </div>
+
+  <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js"></script>
+  <script>
+  (function(){
+    'use strict';
+
+    /* ---------- persistence (Claude artifact / 通常ブラウザ 両対応) ---------- */
+    var KEY='shiftboard_state_v2';
+    var hasWS=(typeof window!=='undefined' && window.storage && typeof window.storage.get==='function');
+    function loadState(){
+      return new Promise(function(resolve){
+        if(hasWS){
+          window.storage.get(KEY).then(function(r){
+            try{ resolve(r&&r.value?JSON.parse(r.value):null); }catch(e){ resolve(null); }
+          }).catch(function(){ resolve(localGet()); });
+        } else { resolve(localGet()); }
+      });
+    }
+    function localGet(){ try{ var s=localStorage.getItem(KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
+    var saveTimer=null;
+    function saveState(){
+      clearTimeout(saveTimer);
+      saveTimer=setTimeout(function(){
+        var json; try{ json=JSON.stringify(state); }catch(e){ return; }
+        if(hasWS){ try{ window.storage.set(KEY,json); return; }catch(e){} }
+        try{ localStorage.setItem(KEY,json); }catch(e){}
+      },250);
+    }
+
+    /* ---------- constants ---------- */
+    var DEFAULT_STAFF=['髙塚','北山','奥谷','藤本','松田','小山','ジェンミー','奥原','本橋','大友','辻','飯島','田村','岩間','佐藤','髙崎','根本','伊敷','髙村','リスポーン①','リスポーン②'];
+    var NEW_STAFF_1=['中島','前田','山田','黒崎','蛯名','釜澤','北田','中村','本間','黒瀬','山下','黒田','菅原'];
+    var NEW_LOC_1=['アーニス','アークス室蘭中央'];
+    var COLORS=['black','red','blue','green'];           /* タップ循環順 */
+    var ROLE_LABEL={black:'標準',red:'クローザー',blue:'キャッチ',green:'登録'};
+    var ROLE_RANK={red:0,blue:1,green:2,black:3};   /* 役割順: クローザー→キャッチ→登録→標準 */
+    var DOW=['月','火','水','木','金','土','日'];
+    var DOWJS=['日','月','火','水','木','金','土'];           /* getDay()基準: 0=日..6=土 */
+    function dowJ(d){ return DOWJS[d.getDay()]; }
+    var OFF='off';
+    var UNASSIGNED='unassigned';
+    var uid=1;
+    function nid(p){ return p+'_'+Date.now().toString(36)+'_'+(uid++); }
+
+    function mondayOf(d){ var x=new Date(d); var day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x; }
+    function isoDay(d){ var x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+
+    function defaultState(){
+      return {
+        staff: DEFAULT_STAFF.map(function(n){ return {id:nid('s'),name:n,color:'black',hidden:false,noout:false}; })
+               .concat(NEW_STAFF_1.map(function(n){ var h=(n!=='中島'); return {id:nid('s'),name:n,color:'black',hidden:h,noout:h}; })),
+        locations: ['MOP','ビッグ清田','アークス菊水','メガ','アークス室蘭中島'].map(function(n){ return {id:nid('l'),name:n,hidden:false}; })
+                   .concat(NEW_LOC_1.map(function(n){ return {id:nid('l'),name:n,hidden:true}; })),
+        assign: {},
+        weekStart: isoDay(mondayOf(new Date())),
+        currentDay: 0,
+        mode: 'move',          /* move | color */
+        view: 'all',           /* all | role */
+        roleFilter: 'all',     /* all | black | red | blue | green */
+        added1: true           /* バッチ1（中島ほか・アーニス等）追加済みフラグ */
+      };
+    }
+    var state=defaultState();
+
+    /* ---------- model helpers ---------- */
+    function rankOf(id){ var i=state.staff.findIndex(function(s){return s.id===id;}); return i<0?9999:i; }
+    function staffById(id){ return state.staff.find(function(s){return s.id===id;}); }
+    function laneOf(day,sid){ var a=state.assign[day]; return (a&&a[sid])?a[sid]:UNASSIGNED; }
+    function setLane(day,sid,lane){ if(!state.assign[day])state.assign[day]={}; state.assign[day][sid]=lane; saveState(); }
+    function validLaneSet(){ var s={}; state.locations.forEach(function(l){s[l.id]=1;}); s[OFF]=1; s[UNASSIGNED]=1; return s; }
+    function normalizeAssign(){
+      var valid=validLaneSet();
+      Object.keys(state.assign).forEach(function(day){
+        var a=state.assign[day];
+        Object.keys(a).forEach(function(sid){
+          if(!staffById(sid)){ delete a[sid]; return; }
+          if(!valid[a[sid]]) a[sid]=UNASSIGNED;
+        });
+      });
+    }
+    function removeStaff(id){
+      state.staff=state.staff.filter(function(s){return s.id!==id;});
+      Object.keys(state.assign).forEach(function(d){ if(state.assign[d]) delete state.assign[d][id]; });
+      saveState();
+    }
+    function removeLoc(id){
+      state.locations=state.locations.filter(function(l){return l.id!==id;});
+      Object.keys(state.assign).forEach(function(d){
+        var a=state.assign[d]; if(!a) return;
+        Object.keys(a).forEach(function(sid){ if(a[sid]===id) a[sid]=UNASSIGNED; });
+      });
+      saveState();
+    }
+
+    /* ---------- tiny DOM helper ---------- */
+    function el(tag,cls,txt){ var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
+    function swap(arr,i,j){ var t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+    function $(id){ return document.getElementById(id); }
+
+    /* ---------- drag state ---------- */
+    var isDragging=false, suppressClickUntil=0;
+    var sortables=[];
+
+    /* ---------- render: tabs ---------- */
+    function renderTabs(){
+      var tabs=$('tabs'); tabs.innerHTML='';
+      var start=new Date(state.weekStart+'T00:00:00');
+      for(var i=0;i<7;i++){
+        (function(i){
+          var d=new Date(start); d.setDate(start.getDate()+i);
+          var dj=d.getDay(); /* 0=日..6=土 */
+          var b=el('button','tab'+(i===state.currentDay?' active':'')+(dj===6?' sat':'')+(dj===0?' sun':''));
+          b.innerHTML='<div class="num">'+dowJ(d)+'</div><div class="d">'+(d.getMonth()+1)+'/'+d.getDate()+'</div>';
+          b.onclick=function(){ state.currentDay=i; saveState(); render(); };
+          tabs.appendChild(b);
+        })(i);
+      }
+    }
+
+    /* ---------- render: chips / lanes ---------- */
+    function buildChip(s){
+      var c=el('div','chip'); c.dataset.staffId=s.id; c.dataset.color=s.color||'black'; c.textContent=s.name;
+      return c;
+    }
+    function buildLane(laneObj,special){
+      var laneId = special ? special.id : laneObj.id;
+      var lane=el('div','lane'+(special?(' '+special.cls):''));
+      var head=el('div','lane-head');
+      head.appendChild(el('span','dot'));
+      if(special){
+        var nm=el('div','lane-name',special.label); nm.style.cursor='default'; head.appendChild(nm);
+      } else {
+        var inp=el('input','lane-name'); inp.value=laneObj.name||''; inp.placeholder='拠点名';
+        inp.setAttribute('autocomplete','off'); inp.setAttribute('autocapitalize','off');
+        inp.addEventListener('change',function(){ laneObj.name=inp.value; saveState(); });
+        inp.addEventListener('blur',function(){ laneObj.name=inp.value; saveState(); });
+        head.appendChild(inp);
+      }
+      var cnt=el('span','lane-count'); head.appendChild(cnt);
+      lane.appendChild(head);
+      var drop=el('div','drop'); drop.dataset.lane=laneId;
+      lane.appendChild(drop);
+      var day=state.currentDay;
+      var members=state.staff.filter(function(s){ return !s.hidden && laneOf(day,s.id)===laneId; })
+                             .sort(function(a,b){
+                               if(state.view==='role'){
+                                 var ra=ROLE_RANK[a.color||'black'], rb=ROLE_RANK[b.color||'black'];
+                                 if(ra!==rb) return ra-rb;
+                               }
+                               return rankOf(a.id)-rankOf(b.id);
+                             });
+      members.forEach(function(s){ drop.appendChild(buildChip(s)); });
+      /* count: 役割表示でロール絞り込み時はそのロール数を表示 */
+      if(state.view==='role' && state.roleFilter!=='all'){
+        var rc=members.filter(function(s){return (s.color||'black')===state.roleFilter;}).length;
+        cnt.textContent=rc?(ROLE_LABEL[state.roleFilter]+' '+rc):'';
+      } else {
+        cnt.textContent=members.length?members.length+'名':'';
+      }
+      return {lane:lane,drop:drop};
+    }
+
+    function applyRoleDim(){
+      var active=(state.view==='role' && state.roleFilter!=='all');
+      var chips=document.querySelectorAll('.chip');
+      for(var i=0;i<chips.length;i++){
+        var c=chips[i];
+        if(active && c.dataset.color!==state.roleFilter){ c.classList.add('dim'); }
+        else { c.classList.remove('dim'); }
+      }
+    }
+
+    function renderBoard(){
+      sortables.forEach(function(s){ try{ s.destroy(); }catch(e){} });
+      sortables=[];
+      var venues=$('venues'); venues.innerHTML='';
+      var offHost=$('offHost'); offHost.innerHTML='';
+      var drops=[];
+      state.locations.forEach(function(l){ if(l.hidden) return; var r=buildLane(l,null); venues.appendChild(r.lane); drops.push(r.drop); });
+      var un=buildLane(null,{id:UNASSIGNED,label:'未配置',cls:'unassigned'}); offHost.appendChild(un.lane); drops.push(un.drop);
+      var off=buildLane(null,{id:OFF,label:'休み',cls:'off'}); offHost.appendChild(off.lane); drops.push(off.drop);
+
+      var dragEnabled=(state.mode==='move');
+      drops.forEach(function(drop){
+        var s=Sortable.create(drop,{
+          group:'staff', animation:150, disabled:!dragEnabled,
+          forceFallback:true, fallbackOnBody:true, fallbackTolerance:5,
+          delay:0, scroll:true,
+          ghostClass:'chip-ghost', chosenClass:'chip-chosen', dragClass:'chip-drag',
+          onStart:function(){ isDragging=true; },
+          onEnd:function(evt){
+            isDragging=false; suppressClickUntil=Date.now()+300;
+            var id=evt.item&&evt.item.dataset?evt.item.dataset.staffId:null;
+            var toLane=evt.to&&evt.to.dataset?evt.to.dataset.lane:null;
+            if(id&&toLane){ setLane(state.currentDay,id,toLane); }
+            scheduleRenderBoard();
+          }
+        });
+        sortables.push(s);
+      });
+      applyRoleDim();
+      updateScrollHint();
+    }
+    function updateScrollHint(){
+      var v=$('venues'), h=$('scrollHint'); if(!v||!h) return;
+      h.style.display=(v.scrollWidth>v.clientWidth+4)?'flex':'none';
+    }
+    window.addEventListener('resize',updateScrollHint);
+    var rq=false;
+    function scheduleRenderBoard(){ if(rq)return; rq=true; requestAnimationFrame(function(){ rq=false; renderBoard(); }); }
+
+    function syncModeUI(){
+      document.body.classList.toggle('mode-move',state.mode==='move');
+      document.body.classList.toggle('mode-color',state.mode==='color');
+      var mb=$('segMode').querySelectorAll('button');
+      for(var i=0;i<mb.length;i++){ mb[i].classList.toggle('on',mb[i].dataset.mode===state.mode); }
+      var vb=$('segView').querySelectorAll('button');
+      for(var j=0;j<vb.length;j++){ vb[j].classList.toggle('on',vb[j].dataset.view===state.view); }
+      $('roleFilter').classList.toggle('show',state.view==='role');
+      var rf=$('roleFilter').querySelectorAll('button');
+      for(var k=0;k<rf.length;k++){ rf[k].classList.toggle('on',rf[k].dataset.color===state.roleFilter); }
+    }
+
+    function render(){ $('ws').value=state.weekStart; syncModeUI(); renderTabs(); renderBoard(); }
+
+    /* ---------- 色変更モード: タップでカード色を循環 ---------- */
+    document.addEventListener('click',function(e){
+      if(state.mode!=='color') return;
+      var chip=e.target.closest?e.target.closest('.chip'):null;
+      if(!chip) return;
+      if(isDragging||Date.now()<suppressClickUntil) return;
+      var id=chip.dataset.staffId; var s=staffById(id); if(!s) return;
+      var idx=COLORS.indexOf(s.color); s.color=COLORS[(idx+1)%COLORS.length];
+      saveState();
+      var all=document.querySelectorAll('.chip[data-staff-id="'+id+'"]');
+      for(var i=0;i<all.length;i++){ all[i].dataset.color=s.color; }
+      applyRoleDim();
+    });
+
+    /* ---------- segmented controls ---------- */
+    $('segMode').addEventListener('click',function(e){
+      var b=e.target.closest('button'); if(!b)return;
+      state.mode=b.dataset.mode; saveState(); syncModeUI(); renderBoard();
+    });
+    $('segView').addEventListener('click',function(e){
+      var b=e.target.closest('button'); if(!b)return;
+      state.view=b.dataset.view; saveState(); syncModeUI(); renderBoard();
+    });
+    $('roleFilter').addEventListener('click',function(e){
+      var b=e.target.closest('button'); if(!b)return;
+      state.roleFilter=b.dataset.color; saveState(); syncModeUI(); renderBoard();
+    });
+
+    /* ---------- week start ---------- */
+    $('ws').addEventListener('change',function(e){ state.weekStart=e.target.value||state.weekStart; saveState(); renderTabs(); });
+
+    /* ---------- modals ---------- */
+    function showModal(){ $('overlay').classList.add('show'); }
+    function closeModal(){ $('overlay').classList.remove('show'); $('sheet').innerHTML=''; }
+    $('overlay').addEventListener('click',function(e){ if(e.target.id==='overlay') closeModal(); });
+
+    function modalHead(title){
+      var head=el('div','sheet-head'); head.appendChild(el('h2',null,title));
+      var x=el('button','iconbtn','✕'); x.onclick=closeModal; head.appendChild(x);
+      return head;
+    }
+    function modalFoot(onDone){
+      var foot=el('div','sheet-foot');
+      var done=el('button','btn primary','完了'); done.style.flex='1';
+      done.onclick=function(){ closeModal(); if(onDone)onDone(); };
+      foot.appendChild(done); return foot;
+    }
+
+    /* スタッフ マスタ */
+    function openStaff(){
+      var sh=$('sheet'); sh.innerHTML='';
+      sh.appendChild(modalHead('スタッフ マスタ'));
+      var body=el('div','sheet-body'); sh.appendChild(body);
+      function redraw(){
+        body.innerHTML='';
+        state.staff.forEach(function(st,i){
+          var row=el('div','mrow staffrow'+(st.hidden?' is-hidden':''));
+          var top=el('div','mrow-top');
+          var up=el('button','iconbtn','▲'); up.onclick=function(){ if(i>0){ swap(state.staff,i,i-1); saveState(); redraw(); } };
+          var dn=el('button','iconbtn','▼'); dn.onclick=function(){ if(i<state.staff.length-1){ swap(state.staff,i,i+1); saveState(); redraw(); } };
+          var txt=el('input','txt'); txt.value=st.name; txt.setAttribute('autocomplete','off');
+          txt.addEventListener('change',function(){ st.name=txt.value; saveState(); });
+          var del=el('button','iconbtn del','🗑'); del.onclick=function(){ if(confirm(st.name+' を削除しますか？')){ removeStaff(st.id); redraw(); } };
+          top.appendChild(up); top.appendChild(dn); top.appendChild(txt); top.appendChild(del);
+
+          var sub=el('div','mrow-sub');
+          var col=el('button','rolebtn'); col.dataset.color=st.color||'black'; col.textContent=ROLE_LABEL[st.color||'black'];
+          col.title='役割（色）を切替';
+          col.onclick=function(){ var idx=COLORS.indexOf(st.color); st.color=COLORS[(idx+1)%COLORS.length]; col.dataset.color=st.color; col.textContent=ROLE_LABEL[st.color]; saveState(); };
+          var hideBtn=el('button','tbtn'); hideBtn.title='ボードに表示／非表示';
+          function hsync(){ hideBtn.textContent=st.hidden?'非表示':'表示'; hideBtn.classList.toggle('off',!!st.hidden); row.classList.toggle('is-hidden',!!st.hidden); }
+          hideBtn.onclick=function(){ st.hidden=!st.hidden; saveState(); hsync(); };
+          hsync();
+          var outBtn=el('button','tbtn'); outBtn.title='LINE出力に含める／含めない';
+          function osync(){ outBtn.textContent=st.noout?'出力しない':'出力'; outBtn.classList.toggle('off',!!st.noout); }
+          outBtn.onclick=function(){ st.noout=!st.noout; saveState(); osync(); };
+          osync();
+          sub.appendChild(col); sub.appendChild(hideBtn); sub.appendChild(outBtn);
+
+          row.appendChild(top); row.appendChild(sub);
+          body.appendChild(row);
+        });
+        var add=el('div','addrow');
+        var ni=el('input'); ni.placeholder='スタッフ名を追加'; ni.setAttribute('autocomplete','off');
+        var ab=el('button','btn primary','追加');
+        function doAdd(){ var v=ni.value.trim(); if(!v)return; state.staff.push({id:nid('s'),name:v,color:'black',hidden:false,noout:false}); saveState(); ni.value=''; redraw(); ni.focus(); }
+        ab.onclick=doAdd; ni.addEventListener('keydown',function(e){ if(e.key==='Enter')doAdd(); });
+        add.appendChild(ni); add.appendChild(ab); body.appendChild(add);
+        body.appendChild(el('p','hint','▲▼で並び替え。役割ボタンで色を切替。「表示／非表示」でボードへの表示を切替（非表示は出力にも出ません）。「出力／出力しない」でLINE出力に含めるかを切替。🗑で削除。'));
+      }
+      redraw();
+      sh.appendChild(modalFoot(render));
+      showModal();
+    }
+
+    /* 拠点 マスタ */
+    function openLoc(){
+      var sh=$('sheet'); sh.innerHTML='';
+      sh.appendChild(modalHead('拠点 マスタ'));
+      var body=el('div','sheet-body'); sh.appendChild(body);
+      function redraw(){
+        body.innerHTML='';
+        state.locations.forEach(function(lc,i){
+          var row=el('div','mrow'+(lc.hidden?' is-hidden':''));
+          var up=el('button','iconbtn','▲'); up.onclick=function(){ if(i>0){ swap(state.locations,i,i-1); saveState(); redraw(); } };
+          var dn=el('button','iconbtn','▼'); dn.onclick=function(){ if(i<state.locations.length-1){ swap(state.locations,i,i+1); saveState(); redraw(); } };
+          var txt=el('input','txt'); txt.value=lc.name; txt.setAttribute('autocomplete','off');
+          txt.addEventListener('change',function(){ lc.name=txt.value; saveState(); });
+          var hideBtn=el('button','tbtn'); hideBtn.title='ボードに表示／非表示';
+          function hsync(){ hideBtn.textContent=lc.hidden?'非表示':'表示'; hideBtn.classList.toggle('off',!!lc.hidden); row.classList.toggle('is-hidden',!!lc.hidden); }
+          hideBtn.onclick=function(){ lc.hidden=!lc.hidden; saveState(); hsync(); };
+          hsync();
+          var del=el('button','iconbtn del','🗑'); del.onclick=function(){ if(confirm('「'+lc.name+'」を削除しますか？\nこの拠点に入っている人は未配置に移動します。')){ removeLoc(lc.id); redraw(); } };
+          row.appendChild(up); row.appendChild(dn); row.appendChild(txt); row.appendChild(hideBtn); row.appendChild(del);
+          body.appendChild(row);
+        });
+        var add=el('div','addrow');
+        var ni=el('input'); ni.placeholder='拠点名を追加'; ni.setAttribute('autocomplete','off');
+        var ab=el('button','btn primary','追加');
+        function doAdd(){ var v=ni.value.trim()||('拠点'+(state.locations.length+1)); state.locations.push({id:nid('l'),name:v,hidden:false}); saveState(); ni.value=''; redraw(); ni.focus(); }
+        ab.onclick=doAdd; ni.addEventListener('keydown',function(e){ if(e.key==='Enter')doAdd(); });
+        add.appendChild(ni); add.appendChild(ab); body.appendChild(add);
+        body.appendChild(el('p','hint','▲▼で並び替え、「表示／非表示」でボードへの表示を切替（非表示は出力にも出ません）、🗑で削除。拠点名はボード上の見出しからも直接書き換えできます。「休み」欄は固定です。'));
+      }
+      redraw();
+      sh.appendChild(modalFoot(render));
+      showModal();
+    }
+
+    /* この日をコピー */
+    function openCopy(){
+      var sh=$('sheet'); sh.innerHTML='';
+      sh.appendChild(modalHead('この日をコピー'));
+      var body=el('div','sheet-body');
+      var cstart=new Date(state.weekStart+'T00:00:00');
+      var cd=new Date(cstart); cd.setDate(cstart.getDate()+state.currentDay);
+      body.appendChild(el('p','hint','「'+(cd.getMonth()+1)+'/'+cd.getDate()+'('+dowJ(cd)+')」の配置を、選んだ日へコピーします（上書き）。'));
+      var pick=el('div','daypick'); var checks=[];
+      for(var i=0;i<7;i++){
+        (function(i){
+          var d=new Date(cstart); d.setDate(cstart.getDate()+i);
+          var lab=el('label'); var cb=document.createElement('input'); cb.type='checkbox'; cb.value=i;
+          if(i===state.currentDay){ cb.disabled=true; lab.style.opacity='.4'; }
+          lab.appendChild(cb); lab.appendChild(document.createTextNode((d.getMonth()+1)+'/'+d.getDate()+'('+dowJ(d)+')'));
+          pick.appendChild(lab); checks.push(cb);
+        })(i);
+      }
+      body.appendChild(pick); sh.appendChild(body);
+      var foot=el('div','sheet-foot');
+      var all=el('button','btn','全曜日を選択');
+      all.onclick=function(){ checks.forEach(function(c){ if(!c.disabled)c.checked=true; }); };
+      var run=el('button','btn primary','コピー実行'); run.style.flex='1';
+      run.onclick=function(){
+        var src=state.assign[state.currentDay]||{}; var n=0;
+        checks.forEach(function(c){ if(c.checked&&!c.disabled){ var d=+c.value; var copy={}; Object.keys(src).forEach(function(k){copy[k]=src[k];}); state.assign[d]=copy; n++; } });
+        saveState(); closeModal(); render(); toast(n+'曜日にコピーしました');
+      };
+      foot.appendChild(all); foot.appendChild(run); sh.appendChild(foot);
+      showModal();
+    }
+
+    /* ---------- 出力（テキスト） ---------- */
+    function buildOutputText(days){
+      var start=new Date(state.weekStart+'T00:00:00');
+      var L=[];
+      L.push('【外販チーム】'); L.push(''); L.push('稼働変更'); L.push('');
+      days.forEach(function(i){
+        var d=new Date(start); d.setDate(start.getDate()+i);
+        L.push((d.getMonth()+1)+'/'+d.getDate()+'('+dowJ(d)+')');
+        var any=false;
+        state.locations.forEach(function(l){
+          if(l.hidden) return;
+          var members=state.staff.filter(function(s){ return !s.hidden && !s.noout && laneOf(i,s.id)===l.id; })
+                                 .sort(function(a,b){ return rankOf(a.id)-rankOf(b.id); });
+          if(members.length===0) return;
+          any=true;
+          L.push('■'+(l.name||''));
+          L.push(members.map(function(s){ return s.name; }).join('、'));
+          L.push('');
+        });
+        if(!any){ L.push('（稼働変更なし）'); L.push(''); }
+        L.push(''); /* 日付間は空行2つ */
+      });
+      return L.join('\n').replace(/\n{4,}/g,'\n\n\n').replace(/\s+$/,'')+'\n';
+    }
+
+    function openOutput(){
+      var sh=$('sheet'); sh.innerHTML='';
+      sh.appendChild(modalHead('出力（LINE用テキスト）'));
+      var body=el('div','sheet-body');
+      body.appendChild(el('p','hint','出力する曜日を選び、テキストをコピーしてください。「休み」は出力されません。'));
+
+      var pick=el('div','daypick'); var checks=[];
+      var start=new Date(state.weekStart+'T00:00:00');
+      for(var i=0;i<7;i++){
+        (function(i){
+          var d=new Date(start); d.setDate(start.getDate()+i);
+          var lab=el('label'); var cb=document.createElement('input'); cb.type='checkbox'; cb.value=i; cb.checked=true;
+          lab.appendChild(cb);
+          lab.appendChild(document.createTextNode((d.getMonth()+1)+'/'+d.getDate()+'('+dowJ(d)+')'));
+          pick.appendChild(lab); checks.push(cb);
+        })(i);
+      }
+      body.appendChild(pick);
+
+      var ta=el('textarea','outprev'); ta.id='outPreview'; ta.setAttribute('readonly','readonly');
+      body.appendChild(ta);
+      sh.appendChild(body);
+
+      function selectedDays(){ var arr=[]; checks.forEach(function(c){ if(c.checked) arr.push(+c.value); }); return arr.sort(function(a,b){return a-b;}); }
+      function refresh(){ ta.value=buildOutputText(selectedDays()); }
+      checks.forEach(function(c){ c.addEventListener('change',refresh); });
+      refresh();
+
+      var foot=el('div','sheet-foot');
+      var allb=el('button','btn','全選択');
+      allb.onclick=function(){ checks.forEach(function(c){c.checked=true;}); refresh(); };
+      var noneb=el('button','btn','全解除');
+      noneb.onclick=function(){ checks.forEach(function(c){c.checked=false;}); refresh(); };
+      var copyb=el('button','btn primary','コピー'); copyb.style.flex='1';
+      copyb.onclick=function(){ copyText(ta.value); };
+      foot.appendChild(allb); foot.appendChild(noneb); foot.appendChild(copyb);
+      sh.appendChild(foot);
+      showModal();
+    }
+
+    function copyText(txt){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(function(){ toast('コピーしました'); }).catch(function(){ fallbackCopy(); });
+      } else { fallbackCopy(); }
+    }
+    function fallbackCopy(){
+      try{
+        var ta=$('outPreview'); ta.removeAttribute('readonly'); ta.focus(); ta.select();
+        var ok=document.execCommand('copy'); ta.setAttribute('readonly','readonly');
+        toast(ok?'コピーしました':'枠内を長押しして選択→コピーしてください');
+      }catch(e){ toast('枠内を長押しして選択→コピーしてください'); }
+    }
+
+    /* ---------- toast ---------- */
+    var toastT=null;
+    function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove('show'); },1800); }
+
+    /* ---------- clear ---------- */
+    $('btnClear').onclick=function(){
+      if(confirm('今週の配置をすべてクリア（全員「未配置」に戻す）しますか？\nスタッフ・拠点のマスタは残ります。')){
+        state.assign={}; saveState(); render(); toast('配置をクリアしました');
+      }
+    };
+
+    /* ---------- wire ---------- */
+    $('btnStaff').onclick=openStaff;
+    $('btnLoc').onclick=openLoc;
+    $('btnCopy').onclick=openCopy;
+    $('btnOut').onclick=openOutput;
+
+    /* ---------- init ---------- */
+    loadState().then(function(loaded){
+      if(loaded && loaded.staff && loaded.locations){
+        state=loaded;
+        if(typeof state.currentDay!=='number') state.currentDay=0;
+        if(!state.assign) state.assign={};
+        if(!state.weekStart) state.weekStart=isoDay(mondayOf(new Date()));
+        if(state.mode!=='move' && state.mode!=='color') state.mode='move';
+        if(state.view!=='all' && state.view!=='role') state.view='all';
+        if(['all','black','red','blue','green'].indexOf(state.roleFilter)<0) state.roleFilter='all';
+        state.staff.forEach(function(s){ if(!s.color)s.color='black'; if(typeof s.hidden!=='boolean')s.hidden=false; if(typeof s.noout!=='boolean')s.noout=false; });
+        state.locations.forEach(function(l){ if(typeof l.hidden!=='boolean')l.hidden=false; });
+        /* 拠点名が初期プレースホルダ/旧プリセットのままなら新プリセットへ自動更新（IDは保持＝配置はそのまま） */
+        (function(){
+          var oldSets=[['拠点1','拠点2','拠点3','拠点4','拠点5'],['MOP','清田','菊水','メガ','室蘭']];
+          var preset=['MOP','ビッグ清田','アークス菊水','メガ','アークス室蘭中島'];
+          var nm=state.locations.map(function(l){return l.name;});
+          var matchesOld=oldSets.some(function(set){ return nm.length===set.length && nm.every(function(n,i){return n===set[i];}); });
+          if(matchesOld){ state.locations.forEach(function(l,i){ if(preset[i]) l.name=preset[i]; }); saveState(); }
+        })();
+        /* バッチ1の新規スタッフ・拠点を一度だけ追加（中島以外は非表示＆出力しない／拠点は非表示） */
+        if(!state.added1){
+          var sNames=state.staff.map(function(s){return s.name;});
+          NEW_STAFF_1.forEach(function(n){ if(sNames.indexOf(n)<0){ var h=(n!=='中島'); state.staff.push({id:nid('s'),name:n,color:'black',hidden:h,noout:h}); } });
+          var lNames=state.locations.map(function(l){return l.name;});
+          NEW_LOC_1.forEach(function(n){ if(lNames.indexOf(n)<0){ state.locations.push({id:nid('l'),name:n,hidden:true}); } });
+          state.added1=true; saveState();
+        }
+        normalizeAssign();
+      }
+      render();
+    });
+  })();
+  </script>
+  <script>
+    if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); }); }
+  </script>
+</body>
+</html>
