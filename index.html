@@ -154,7 +154,7 @@
 <body>
   <div class="wrap">
     <header>
-      <h1>Switch</h1>
+      <h1 style="display:flex;align-items:center">Switch <a href="https://nexus-ver2.aile-01.chatgpt.site" style="margin-left:auto;color:#7b8794;font-size:11px;text-decoration:none">← Nexus</a></h1>
     </header>
 
     <div class="toolbar">
@@ -208,6 +208,8 @@
   <div class="toast" id="toast"></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./nexus-cloud.js"></script>
   <script>
   (function(){
     'use strict';
@@ -215,13 +217,28 @@
     /* ---------- persistence (Claude artifact / 通常ブラウザ 両対応) ---------- */
     var KEY='shiftboard_state_v2';
     var hasWS=(typeof window!=='undefined' && window.storage && typeof window.storage.get==='function');
+    var nexusStore=null;
     function loadState(){
-      return new Promise(function(resolve){
+      var localPromise=new Promise(function(resolve){
         if(hasWS){
           window.storage.get(KEY).then(function(r){
             try{ resolve(r&&r.value?JSON.parse(r.value):null); }catch(e){ resolve(null); }
           }).catch(function(){ resolve(localGet()); });
         } else { resolve(localGet()); }
+      });
+      return localPromise.then(async function(local){
+        if(!window.NexusCloud||!window.NexusCloud.connect)return local;
+        nexusStore=await window.NexusCloud.connect('swich');
+        if(!nexusStore)return local;
+        try{
+          var remote=await nexusStore.load();
+          if(remote&&remote.state)return remote.state;
+          if(local)await nexusStore.save(local);
+        }catch(e){
+          console.error('SWICH Nexus sync failed',e);
+          nexusStore.setStatus('同期エラー・端末内保存','warn');
+        }
+        return local;
       });
     }
     function localGet(){ try{ var s=localStorage.getItem(KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
@@ -230,8 +247,14 @@
       clearTimeout(saveTimer);
       saveTimer=setTimeout(function(){
         var json; try{ json=JSON.stringify(state); }catch(e){ return; }
-        if(hasWS){ try{ window.storage.set(KEY,json); return; }catch(e){} }
+        if(hasWS){ try{ window.storage.set(KEY,json); }catch(e){} }
         try{ localStorage.setItem(KEY,json); }catch(e){}
+        if(nexusStore){
+          nexusStore.save(state).catch(function(e){
+            console.error('SWICH Nexus save failed',e);
+            nexusStore.setStatus('同期エラー・端末内保存','warn');
+          });
+        }
       },250);
     }
 
