@@ -1,4 +1,4 @@
-const CACHE='switch-nexus-20260728-1';
+const CACHE='switch-nexus-20260728-2';
 const CORE=['./','./index.html','./nexus-cloud.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./maskable-512.png','./apple-touch-icon.png','./favicon-32.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(CORE);}).then(function(){return self.skipWaiting();}));
